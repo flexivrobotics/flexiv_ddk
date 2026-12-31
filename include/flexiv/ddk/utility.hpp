@@ -6,16 +6,43 @@
 #ifndef FLEXIV_DDK_UTILITY_HPP_
 #define FLEXIV_DDK_UTILITY_HPP_
 
+#include "data.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <type_traits>
+#include <variant>
 #include <vector>
 namespace flexiv {
 namespace ddk {
 namespace utility {
+
+/**
+ * @brief Check whether one primitive state is true.
+ * @param[in] primitive_states Primitive states.
+ * @param[in] state_name Primitive state name to check, e.g. "reachedTarget".
+ * @return True if the state exists and is true, or is an integer state that is non-zero.
+ */
+inline bool PrimitiveStateTrue(
+    const PrimitiveStates& primitive_states, const std::string& state_name)
+{
+    const auto state_it = primitive_states.names_and_values.find(state_name);
+    if (state_it == primitive_states.names_and_values.end()) {
+        return false;
+    }
+
+    // "BOOL" states arrive as bool. Integer states still count when non-zero
+    if (const auto* flag = std::get_if<bool>(&state_it->second)) {
+        return *flag;
+    }
+    if (const auto* number = std::get_if<int>(&state_it->second)) {
+        return *number != 0;
+    }
+    return false;
+}
 
 /**
  * @brief Convert an std::vector to a string.
@@ -66,6 +93,102 @@ inline std::string Arr2Str(const std::array<T, N>& arr, size_t decimal = 3,
 {
     std::vector<T> vec(arr.begin(), arr.end());
     return Vec2Str(vec, decimal, trailing_space, separator);
+}
+
+/**
+ * @brief Convert a vector of Flexiv data structs to a string, with the elements separated by " : ".
+ * @param[in] vec std::vector of ddk::JPos, ddk::Coord, ddk::DJPos, ddk::DCoord, ddk::OCoord or
+ * ddk::Pose.
+ * @return The converted string.
+ */
+template <typename T>
+inline std::string StructVec2Str(const std::vector<T>& vec)
+{
+    std::string ret;
+    for (const auto& v : vec) {
+        ret += v.str() + " : ";
+    }
+    if (!ret.empty()) {
+        ret.erase(ret.size() - 3);
+    }
+    return ret;
+}
+
+namespace detail {
+/** True if T is any of the types U. */
+template <typename T, typename... U>
+inline constexpr bool kIsAnyOf = (std::is_same_v<T, U> || ...);
+
+/** True if T is a std::array. */
+template <typename T>
+inline constexpr bool kIsStdArray = false;
+template <typename T, size_t N>
+inline constexpr bool kIsStdArray<std::array<T, N>> = true;
+
+/** True if T is a std::vector of std::array. */
+template <typename T>
+inline constexpr bool kIsStdArrayVector = false;
+template <typename T, size_t N>
+inline constexpr bool kIsStdArrayVector<std::vector<std::array<T, N>>> = true;
+} // namespace detail
+
+/**
+ * @brief Convert a ddk::FlexivDataTypes variant to a string.
+ * @param[in] variant Variant to convert, e.g. a value of PrimitiveStates::names_and_values.
+ * @param[in] decimal Decimal places to keep for each floating-point number in the variant.
+ * @param[in] separator Character to separate between numbers in the vector.
+ * @return The converted string.
+ * @note The Flexiv data structs (ddk::JPos, ddk::Coord, ddk::DJPos, ddk::DCoord, ddk::OCoord and
+ * ddk::Pose) are converted using their own str() function, which always keeps 2 decimal places and
+ * separates the numbers by space, thus [decimal] and [separator] do not apply to them. The
+ * elements of a std::vector of structs or of std::array are separated by " : ". A bool is written
+ * as true or false.
+ */
+inline std::string FlexivTypes2Str(
+    const FlexivDataTypes& variant, size_t decimal = 3, const std::string& separator = " ")
+{
+    return std::visit(
+        [&](const auto& value) -> std::string {
+            using T = std::decay_t<decltype(value)>;
+            if constexpr (std::is_same_v<T, bool>) {
+                return value ? "true" : "false";
+            } else if constexpr (std::is_same_v<T, std::vector<bool>>) {
+                std::string ret;
+                std::string padding;
+                for (const bool v : value) {
+                    ret += padding + (v ? "true" : "false");
+                    padding = separator;
+                }
+                return ret;
+            } else if constexpr (std::is_same_v<T, int> || std::is_same_v<T, double>) {
+                return Vec2Str(std::vector<T> {value}, decimal, false);
+            } else if constexpr (std::is_same_v<T, std::string>) {
+                return value;
+            } else if constexpr (detail::kIsAnyOf<T, JPos, Coord, DJPos, DCoord, OCoord, Pose>) {
+                return value.str();
+            } else if constexpr (detail::kIsAnyOf<T, std::vector<int>, std::vector<double>,
+                                     std::vector<std::string>>) {
+                return Vec2Str(value, decimal, false, separator);
+            } else if constexpr (detail::kIsStdArray<T>) {
+                return Arr2Str(value, decimal, false, separator);
+            } else if constexpr (detail::kIsStdArrayVector<T>) {
+                std::string ret;
+                for (const auto& arr : value) {
+                    ret += Arr2Str(arr, decimal, false, separator) + " : ";
+                }
+                if (!ret.empty()) {
+                    ret.erase(ret.size() - 3);
+                }
+                return ret;
+            } else if constexpr (detail::kIsAnyOf<T, std::vector<JPos>, std::vector<Coord>,
+                                     std::vector<DJPos>, std::vector<DCoord>, std::vector<OCoord>,
+                                     std::vector<Pose>>) {
+                return StructVec2Str(value);
+            } else {
+                static_assert(sizeof(T) == 0, "unhandled alternative of ddk::FlexivDataTypes");
+            }
+        },
+        variant);
 }
 
 /**

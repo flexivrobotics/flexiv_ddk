@@ -7,6 +7,7 @@
 #define FLEXIV_DDK_CLIENT_HPP_
 
 #include "data.hpp"
+#include "export.hpp"
 #include <exception>
 #include <memory>
 #include <vector>
@@ -20,7 +21,7 @@ namespace ddk {
  * @brief Main interface to obtain data from the DDK server of the connected
  * robot.
  */
-class Client
+class DDK_API Client
 {
 public:
     /**
@@ -70,7 +71,8 @@ public:
      * @brief [Blocking] States data of the primitive(s) that are currently running on each joint
      * group.
      * @return A map of JointGroup to PrimitiveStates. Only contains joint groups that exist.
-     * @throw std::runtime_error if failed to get a reply from the connected robot.
+     * @throw std::runtime_error if failed to get a reply from the connected robot, or the reply is
+     * malformed.
      * @note This function blocks until a reply is received.
      */
     std::map<JointGroup, PrimitiveStates> primitive_states() const;
@@ -115,23 +117,23 @@ public:
     bool enabling_device_on() const;
 
     /**
-     * @brief [Non-blocking] Read all digital input ports on the control box, including 16 on the
-     * control box plus 2 inside the wrist connector.
+     * @brief [Non-blocking] Read all digital input ports, ordered as described in kIOPorts: 16 on
+     * the control box, then the M8 and pogo pin connectors of each wrist.
      * @return Digital input readings array whose index corresponds to the digital
      * input port index. True: port high, false: port low.
      */
     std::array<bool, ddk::kIOPorts> digital_inputs(void) const;
 
     /**
-     * @brief [Non-blocking] Current reading from all digital output ports, including 16 on the
-     * control box plus 2 in each wrist connector.
+     * @brief [Non-blocking] Current reading from all digital output ports, ordered as described in
+     * kIOPorts: 16 on the control box, then the M8 and pogo pin connectors of each wrist.
      * @return A boolean array whose index corresponds to that of the digital output ports.
      * True: port high; false: port low.
      */
     std::array<bool, kIOPorts> digital_outputs() const;
 
 private:
-    class Impl;
+    class DDK_HIDDEN Impl;
     std::unique_ptr<Impl> pimpl_;
 };
 

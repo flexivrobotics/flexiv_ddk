@@ -24,6 +24,10 @@ set(EXAMPLE_LIST
 )
 
 
+# The examples print with spdlog. This is a dependency of the examples only: flexiv_ddk itself
+# embeds its own copy of spdlog and does not expose it.
+find_package(spdlog REQUIRED)
+
 # Find flexiv_ddk library
 find_package(flexiv_ddk REQUIRED)
 if(flexiv_ddk_FOUND)
@@ -33,7 +37,7 @@ endif()
 # Build all selected examples
 foreach(example ${EXAMPLE_LIST})
   add_executable(${example} ${example}.cpp)
-  target_link_libraries(${example} flexiv::flexiv_ddk)
+  target_link_libraries(${example} flexiv::flexiv_ddk spdlog::spdlog)
 
   # C++20 required by the grouped DDK data API.
   set_target_properties(${example} PROPERTIES

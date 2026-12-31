@@ -27,7 +27,7 @@ def print_primitive_states(client, logger, stop_event):
         logger.info("Current primitive states:")
         primitive_states = client.primitive_states()
         for group, states in primitive_states.items():
-            print(f"{group}: {states.pt_name}")
+            print(f"{group}: {states.pt_name} (exe_count = {states.exe_count})")
             for name, value in states.names_and_values.items():
                 print(f"  {name} = {value}")
         print("", flush=True)

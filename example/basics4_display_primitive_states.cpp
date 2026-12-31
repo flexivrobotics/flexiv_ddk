@@ -52,11 +52,11 @@ void printPrimitiveStates(flexiv::ddk::Client& client)
         // Print primitive states for all available joint groups.
         spdlog::info("Current primitive states:");
         for (const auto& [group, states] : client.primitive_states()) {
-            std::cout << group << ": " << states.pt_name << std::endl;
+            std::cout << group << ": " << states.pt_name << " (exe_count = " << states.exe_count
+                      << ")" << std::endl;
             for (const auto& [name, value] : states.names_and_values) {
-                std::cout << "  " << name << " = ";
-                std::visit([](const auto& item) { std::cout << item; }, value);
-                std::cout << std::endl;
+                std::cout << "  " << name << " = "
+                          << flexiv::ddk::utility::FlexivTypes2Str(value) << std::endl;
             }
         }
         std::this_thread::sleep_for(std::chrono::seconds(1));

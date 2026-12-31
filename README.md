@@ -50,7 +50,7 @@ To run an example Python script in this repo:
 
 For example:
 
-    python3.10 ./basics1_display_joint_states.py Enlight-L-123456
+    python3.10 ./basics1_display_robot_states.py Enlight-L-123456
 
 ## Quick Start - C++
 
@@ -60,13 +60,8 @@ For example:
 
        sudo apt install build-essential cmake cmake-qt-gui -y
 
-2. Choose a directory for installing DDK library and all its dependencies. This directory can be under system path or not, depending on whether you want DDK to be globally discoverable by CMake. For example, a new folder named ``ddk_install`` under the home directory.
-3. In a new Terminal, run the provided script to compile and install all C++ dependencies to the installation directory chosen in step 2:
-
-       cd flexiv_ddk/thirdparty
-       bash build_and_install_dependencies.sh ~/ddk_install
-
-4. In a new Terminal, use CMake to configure the ``flexiv_ddk`` project:
+2. Choose a directory for installing the DDK library. This directory can be under system path or not, depending on whether you want DDK to be globally discoverable by CMake. For example, a new folder named ``ddk_install`` under the home directory. The DDK library is self-contained: its thirdparty dependencies are embedded in it, so nothing else needs to be installed to use it. Building the provided C++ examples additionally requires ``spdlog``, which can be installed with ``sudo apt install libspdlog-dev`` or from source.
+3. In a new Terminal, use CMake to configure the ``flexiv_ddk`` project:
 
        cd flexiv_ddk
        mkdir build && cd build
@@ -74,7 +69,7 @@ For example:
 
    NOTE: ``-D`` followed by ``CMAKE_INSTALL_PREFIX`` sets the CMake variable that specifies the path of the installation directory. The configuration process can also be done using CMake GUI.
 
-5. Install DDK:
+4. Install DDK:
 
        cd flexiv_ddk/build
        cmake --build . --target install --config Release
@@ -89,7 +84,7 @@ For example:
    * Windows 10 SDK or Windows 11 SDK, depending on your actual Windows version
 2. Install CMake (with GUI): Download ``cmake-3.x.x-windows-x86_64.msi`` from [CMake download page](https://cmake.org/download/) and install the msi file. The minimum required version is 3.22.1. **Add CMake to system PATH** when prompted, so that ``cmake`` and ``cmake-gui`` command can be used from Command Prompt or a bash emulator.
 3. Install bash emulator: Download and install [Git for Windows](https://git-scm.com/download/win/), which comes with a bash emulator Git Bash.
-4. Within the bash emulator, the rest are identical to steps 2 and below in [Install on Linux](#install-on-linux).
+4. Within the bash emulator, the rest are identical to steps 2 and below in [Install on Linux](#install-on-linux). The C++ examples need ``spdlog``, which on Windows can be built from source with CMake.
 
 ### Use the installed C++ library
 
@@ -116,7 +111,7 @@ For example:
 ### Run example C++ programs on Windows 
 #### Windows - Command Prompt
 
-Windows does not support RPATH, so the install location of the dependencies' shared libraries must be explicitly specified by adding the `bin` folder under the installation directory to `PATH` for the current session, before executing the example programs:
+Windows does not support RPATH, so the folder that contains ``flexiv_ddk.dll`` (and the ``spdlog`` DLL, if spdlog was built as a shared library) must be explicitly specified by adding the `bin` folder under the installation directory to `PATH` for the current session, before executing the example programs:
 
     cd flexiv_ddk\example\build
     set PATH=%USERPROFILE%\ddk_install\bin;%PATH%

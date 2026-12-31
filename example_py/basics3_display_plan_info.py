@@ -31,7 +31,7 @@ def print_plan_info(client, logger, stop_event):
         print(f"node_path: {plan_info.node_path}")
         print(f"node_path_time_period: {plan_info.node_path_time_period}")
         print(f"node_path_number: {plan_info.node_path_number}")
-        print(f"velocity_scale: {plan_info.velocity_scale}")
+        print(f"velocity_scale: {plan_info.velocity_scale}%")
         print(f"waiting_for_step: {plan_info.waiting_for_step}")
         print("", flush=True)
         # fmt: on
